@@ -22,6 +22,13 @@ export type ModuleAccess = { enabled: boolean; requireAuth: boolean }
 
 export type HeaderNavModule = 'rankings' | 'pricing'
 
+export type HeaderNavCustomLink = {
+  title: string
+  href: string
+  external?: boolean
+  requireAuth?: boolean
+}
+
 export type HeaderNavModules = {
   home: boolean
   console: boolean
@@ -29,7 +36,8 @@ export type HeaderNavModules = {
   rankings: ModuleAccess
   docs: boolean
   about: boolean
-  [key: string]: boolean | ModuleAccess
+  customLinks: HeaderNavCustomLink[]
+  [key: string]: boolean | ModuleAccess | HeaderNavCustomLink[]
 }
 
 const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
@@ -39,6 +47,7 @@ const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
   rankings: { enabled: true, requireAuth: false },
   docs: true,
   about: true,
+  customLinks: [],
 }
 
 const DEFAULTS: Record<HeaderNavModule, ModuleAccess> = {
@@ -51,6 +60,7 @@ function cloneHeaderNavDefaults(): HeaderNavModules {
     ...DEFAULT_HEADER_NAV_MODULES,
     pricing: { ...DEFAULT_HEADER_NAV_MODULES.pricing },
     rankings: { ...DEFAULT_HEADER_NAV_MODULES.rankings },
+    customLinks: [...DEFAULT_HEADER_NAV_MODULES.customLinks],
   }
 }
 
@@ -104,6 +114,27 @@ function parseHeaderNavRecord(raw: unknown): Record<string, unknown> | null {
   }
 }
 
+function parseCustomLinks(raw: unknown): HeaderNavCustomLink[] {
+  if (!Array.isArray(raw)) return []
+
+  return raw
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null
+      const record = item as Record<string, unknown>
+      const title = String(record.title ?? '').trim()
+      const href = String(record.href ?? '').trim()
+      if (!title || !href) return null
+
+      return {
+        title,
+        href,
+        external: parseHeaderNavBoolean(record.external, href.startsWith('http')),
+        requireAuth: parseHeaderNavBoolean(record.requireAuth, false),
+      }
+    })
+    .filter((item): item is HeaderNavCustomLink => Boolean(item))
+}
+
 export function parseHeaderNavModules(raw: unknown): HeaderNavModules {
   const result = cloneHeaderNavDefaults()
   const parsed = parseHeaderNavRecord(raw)
@@ -116,6 +147,10 @@ export function parseHeaderNavModules(raw: unknown): HeaderNavModules {
     }
     if (key === 'rankings') {
       result.rankings = parseAccess(value, result.rankings)
+      return
+    }
+    if (key === 'customLinks') {
+      result.customLinks = parseCustomLinks(value)
       return
     }
 

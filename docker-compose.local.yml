@@ -1,0 +1,9 @@
+services:
+  new-api:
+    image: new-api-leidianying:local
+
+  redis:
+    image: docker.1ms.run/library/redis:latest
+
+  postgres:
+    image: docker.1ms.run/library/postgres:15

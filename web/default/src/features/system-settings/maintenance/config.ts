@@ -21,6 +21,13 @@ export type HeaderNavAccessConfig = {
   requireAuth: boolean
 }
 
+export type HeaderNavCustomLinkConfig = {
+  title: string
+  href: string
+  external?: boolean
+  requireAuth?: boolean
+}
+
 export type HeaderNavModulesConfig = {
   home: boolean
   console: boolean
@@ -28,7 +35,11 @@ export type HeaderNavModulesConfig = {
   rankings: HeaderNavAccessConfig
   docs: boolean
   about: boolean
-  [key: string]: boolean | HeaderNavAccessConfig
+  customLinks: HeaderNavCustomLinkConfig[]
+  [key: string]:
+    | boolean
+    | HeaderNavAccessConfig
+    | HeaderNavCustomLinkConfig[]
 }
 
 export type SidebarSectionConfig = {
@@ -51,6 +62,7 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
   },
   docs: true,
   about: true,
+  customLinks: [],
 }
 
 export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
@@ -98,6 +110,7 @@ const cloneHeaderNavDefault = (): HeaderNavModulesConfig => ({
   ...HEADER_NAV_DEFAULT,
   pricing: { ...HEADER_NAV_DEFAULT.pricing },
   rankings: { ...HEADER_NAV_DEFAULT.rankings },
+  customLinks: [...HEADER_NAV_DEFAULT.customLinks],
 })
 
 const parseAccessModule = (
@@ -133,6 +146,27 @@ const cloneSidebarDefault = (): SidebarModulesAdminConfig =>
     {}
   )
 
+const parseCustomLinks = (raw: unknown): HeaderNavCustomLinkConfig[] => {
+  if (!Array.isArray(raw)) return []
+
+  return raw
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null
+      const record = item as Record<string, unknown>
+      const title = String(record.title ?? '').trim()
+      const href = String(record.href ?? '').trim()
+      if (!title || !href) return null
+
+      return {
+        title,
+        href,
+        external: toBoolean(record.external, href.startsWith('http')),
+        requireAuth: toBoolean(record.requireAuth, false),
+      }
+    })
+    .filter((item): item is HeaderNavCustomLinkConfig => Boolean(item))
+}
+
 export function parseHeaderNavModules(
   value: string | null | undefined
 ): HeaderNavModulesConfig {
@@ -146,6 +180,7 @@ export function parseHeaderNavModules(
       ...base,
       pricing: { ...base.pricing },
       rankings: { ...base.rankings },
+      customLinks: [...base.customLinks],
     }
 
     Object.entries(parsed).forEach(([key, raw]) => {
@@ -155,6 +190,10 @@ export function parseHeaderNavModules(
       }
       if (key === 'rankings') {
         result.rankings = parseAccessModule(raw, base.rankings)
+        return
+      }
+      if (key === 'customLinks') {
+        result.customLinks = parseCustomLinks(raw)
         return
       }
 

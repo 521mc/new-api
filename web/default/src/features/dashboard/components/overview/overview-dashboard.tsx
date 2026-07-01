@@ -20,6 +20,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
+  Activity,
   ArrowRight,
   BookOpen,
   Check,
@@ -28,7 +29,9 @@ import {
   Circle,
   Copy,
   CreditCard,
+  Database,
   FileText,
+  Gauge,
   KeyRound,
   ListChecks,
   RadioTower,
@@ -41,7 +44,10 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
+import { AIMISI_ASSETS } from '@/lib/aimisi-assets'
+import { LEIDIANYING_ASSETS } from '@/lib/leidianying-assets'
 import { getUserModels } from '@/lib/api'
+import { formatNumber, formatQuota } from '@/lib/format'
 import { MOTION_TRANSITION } from '@/lib/motion'
 import { ROLE } from '@/lib/roles'
 import { cn } from '@/lib/utils'
@@ -209,6 +215,26 @@ function SetupGuideBackdrop(props: { compact?: boolean }) {
       <div
         className='from-background/35 to-background/70 dark:from-background/20 dark:to-background/80 pointer-events-none absolute inset-0 bg-linear-to-b via-transparent'
         aria-hidden='true'
+      />
+      <img
+        aria-hidden='true'
+        src={AIMISI_ASSETS.decorCloud}
+        className={cn(
+          'pointer-events-none absolute opacity-45 drop-shadow-md',
+          props.compact
+            ? 'top-3 right-24 hidden w-14 rotate-12 md:block'
+            : 'right-8 bottom-8 hidden w-14 rotate-12 lg:block'
+        )}
+      />
+      <img
+        aria-hidden='true'
+        src={AIMISI_ASSETS.decorStarLarge}
+        className={cn(
+          'pointer-events-none absolute opacity-60 drop-shadow',
+          props.compact
+            ? 'top-4 right-7 w-9'
+            : 'top-6 right-8 hidden w-11 lg:block'
+        )}
       />
     </>
   )
@@ -452,6 +478,187 @@ function CompactQuickAction(props: { action: QuickAction }) {
   )
 }
 
+function AimisiOverviewWidgets(props: {
+  routeCount: number
+  modelCount: number
+  remainQuota: number
+  requestCount: number
+}) {
+  const widgets = [
+    {
+      label: '路由',
+      value: props.routeCount > 0 ? `${props.routeCount}` : '本域',
+      icon: RadioTower,
+      asset: AIMISI_ASSETS.themeGem,
+      badgeAsset: LEIDIANYING_ASSETS.iconHome,
+      tone: 'text-cyan-600 dark:text-cyan-300',
+    },
+    {
+      label: '模型',
+      value: props.modelCount > 0 ? formatNumber(props.modelCount) : '--',
+      icon: Database,
+      asset: AIMISI_ASSETS.themeNote,
+      badgeAsset: LEIDIANYING_ASSETS.iconSearch,
+      tone: 'text-rose-600 dark:text-rose-300',
+    },
+    {
+      label: '余额',
+      value: formatQuota(props.remainQuota),
+      icon: CreditCard,
+      asset: AIMISI_ASSETS.themePotion,
+      badgeAsset: LEIDIANYING_ASSETS.iconStar,
+      tone: 'text-amber-600 dark:text-amber-300',
+    },
+    {
+      label: '请求',
+      value: formatNumber(props.requestCount),
+      icon: Activity,
+      asset: AIMISI_ASSETS.themeAchievement,
+      badgeAsset: LEIDIANYING_ASSETS.iconCheck,
+      tone: 'text-emerald-600 dark:text-emerald-300',
+    },
+  ]
+
+  return (
+    <CardStaggerContainer className='grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]'>
+      <CardStaggerItem className='bg-card relative overflow-hidden rounded-2xl border p-4 shadow-xs sm:p-5'>
+        <div
+          aria-hidden='true'
+          className='pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_42%_90%_at_82%_8%,oklch(0.84_0.11_190_/_18%)_0%,transparent_68%),radial-gradient(ellipse_40%_80%_at_10%_0%,oklch(0.78_0.12_28_/_14%)_0%,transparent_70%)]'
+        />
+        <img
+          aria-hidden='true'
+          src={AIMISI_ASSETS.decorCloud}
+          className='pointer-events-none absolute right-28 bottom-4 hidden w-16 rotate-6 opacity-45 drop-shadow-md md:block'
+        />
+        <img
+          aria-hidden='true'
+          src={AIMISI_ASSETS.decorSaturn}
+          className='pointer-events-none absolute top-4 right-5 hidden w-12 -rotate-12 opacity-45 drop-shadow-md sm:block'
+        />
+        <div className='relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+          <div className='flex min-w-0 items-center gap-3'>
+            <span className='bg-background/75 flex size-12 shrink-0 items-center justify-center rounded-2xl border shadow-xs'>
+              <img
+                src={AIMISI_ASSETS.avatarRoundGirl}
+                alt=''
+                className='size-10 object-contain'
+              />
+            </span>
+            <div className='min-w-0'>
+              <div className='flex items-center gap-2'>
+                <h3 className='truncate text-base font-semibold tracking-tight'>
+                  aimisi 工作台
+                </h3>
+                <span className='bg-success/10 text-success rounded-md px-2 py-0.5 text-[11px] font-medium'>
+                  Online
+                </span>
+              </div>
+              <p className='text-muted-foreground mt-1 line-clamp-1 text-sm'>
+                路由、额度、模型和请求状态集中在这里。
+              </p>
+            </div>
+          </div>
+          <div className='grid grid-cols-2 gap-2 sm:w-[21rem]'>
+            {widgets.slice(0, 2).map((item) => {
+              const Icon = item.icon
+              return (
+                <div
+                  key={item.label}
+                  className='bg-background/65 flex min-h-16 items-center gap-2 rounded-xl border px-3 py-2 backdrop-blur'
+                >
+                  <span className='relative flex size-9 shrink-0 items-center justify-center'>
+                    <img
+                      src={item.asset}
+                      alt=''
+                      className='size-8 object-contain'
+                    />
+                    <img
+                      src={item.badgeAsset}
+                      alt=''
+                      className='bg-background absolute -right-1 -bottom-1 size-4 rounded-md border object-contain p-0.5'
+                    />
+                  </span>
+                  <div className='min-w-0'>
+                    <div className='text-muted-foreground flex items-center gap-1 text-[11px] font-medium'>
+                      <Icon className='size-3' aria-hidden='true' />
+                      <span>{item.label}</span>
+                    </div>
+                    <div
+                      className={cn(
+                        'mt-1 truncate text-sm font-semibold tabular-nums',
+                        item.tone
+                      )}
+                    >
+                      {item.value}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </CardStaggerItem>
+
+      <CardStaggerItem className='bg-card relative overflow-hidden rounded-2xl border p-4 shadow-xs sm:p-5'>
+        <div
+          aria-hidden='true'
+          className='pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,color-mix(in_oklch,var(--card)_94%,var(--primary)_6%)_0%,transparent_72%)]'
+        />
+        <img
+          aria-hidden='true'
+          src={AIMISI_ASSETS.decorStarSmall}
+          className='pointer-events-none absolute top-4 right-5 w-7 rotate-12 opacity-45 drop-shadow'
+        />
+        <div className='relative z-10 flex h-full flex-col gap-4'>
+          <div className='flex items-center gap-2'>
+            <span className='bg-muted flex size-8 items-center justify-center rounded-xl'>
+              <Gauge className='size-4' aria-hidden='true' />
+            </span>
+            <div>
+              <div className='text-sm font-semibold'>今日状态</div>
+              <div className='text-muted-foreground text-xs'>
+                aimisi mini board
+              </div>
+            </div>
+          </div>
+          <div className='grid grid-cols-2 gap-2'>
+            {widgets.slice(2).map((item) => {
+              const Icon = item.icon
+              return (
+                <div
+                  key={item.label}
+                  className='bg-background/65 min-h-20 rounded-xl border px-3 py-2 backdrop-blur'
+                >
+                  <div className='flex items-center justify-between gap-2'>
+                    <span className='text-muted-foreground flex items-center gap-1 text-[11px] font-medium'>
+                      <Icon className='size-3' aria-hidden='true' />
+                      {item.label}
+                    </span>
+                    <img
+                      src={item.badgeAsset}
+                      alt=''
+                      className='size-5 object-contain'
+                    />
+                  </div>
+                  <div
+                    className={cn(
+                      'mt-3 truncate text-sm font-semibold tabular-nums',
+                      item.tone
+                    )}
+                  >
+                    {item.value}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </CardStaggerItem>
+    </CardStaggerContainer>
+  )
+}
+
 export function OverviewDashboard() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.auth.user)
@@ -613,6 +820,13 @@ export function OverviewDashboard() {
 
   return (
     <div className='flex flex-col gap-4'>
+      <AimisiOverviewWidgets
+        routeCount={apiInfoItems.length}
+        modelCount={modelsQuery.data?.length ?? 0}
+        remainQuota={remainQuota}
+        requestCount={requestCount}
+      />
+
       {setupGuideExpanded ? (
         <CardStaggerContainer className='grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]'>
           <CardStaggerItem className='bg-card h-full overflow-hidden rounded-2xl border shadow-xs'>
@@ -623,6 +837,13 @@ export function OverviewDashboard() {
                   <div className='flex flex-wrap items-start justify-between gap-3'>
                     <div className='flex max-w-2xl flex-col gap-1'>
                       <div className='text-muted-foreground flex items-center gap-2 text-xs font-medium tracking-wider uppercase'>
+                        <span className='bg-background/70 flex size-8 items-center justify-center rounded-full border shadow-xs'>
+                          <img
+                            src={AIMISI_ASSETS.avatarDisc}
+                            alt=''
+                            className='size-6 object-contain'
+                          />
+                        </span>
                         <ListChecks className='size-3.5' aria-hidden='true' />
                         {t('Get started')}
                       </div>

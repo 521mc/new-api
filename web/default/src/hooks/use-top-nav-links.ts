@@ -99,5 +99,15 @@ export function useTopNavLinks(): TopNavLink[] {
     links.push({ title: t('About'), href: '/about' })
   }
 
+  modules?.customLinks?.forEach((link) => {
+    const requiresAuth = Boolean(link.requireAuth) && !isAuthed
+    links.push({
+      title: link.title,
+      href: link.href,
+      external: link.external ?? link.href.startsWith('http'),
+      requiresAuth,
+    })
+  })
+
   return links
 }
